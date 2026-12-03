@@ -5,7 +5,7 @@ import Foundation
 /// 与 `QQModelAdapter` 同模式：静态工具，UI / Store 层零改动。
 /// 酷狗没有 mid 体系，播放与歌词都靠 32 位 `hash`，
 /// 所以这里每造一首歌都往 `KugouHashRegistry` 登记 `id ↔ hash`。
-nonisolated enum KugouAdapter {
+enum KugouAdapter {
     /// 封面尺寸占位符。酷狗给的是 `http://imge.kugou.com/stdmusic/{size}/…`，
     /// 按 App 里封面缓存的实际尺寸取 480 就够，再大会白白多下几百 KB。
     private static let coverSize = "480"
