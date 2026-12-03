@@ -34,7 +34,7 @@ nonisolated enum KugouServiceError: LocalizedError {
 ///   `singer/song` + `singer/album`）；
 /// - 无公开接口：我的歌单 / 我喜欢 / 最近播放 / 订阅 / 关注（需客户端签名，不绕）；
 /// - 无可用接口：个性化新歌 / 私人漫游 / 心动模式（酷狗未提供匿名等价接口）。
-nonisolated struct KugouAPI: Sendable {
+struct KugouAPI: Sendable {
     private let client: KugouClient
 
     init(client: KugouClient = .shared) {
