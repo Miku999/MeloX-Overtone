@@ -308,7 +308,9 @@ struct SettingsAccountSection: View {
 
     private var kugouAvatar: some View {
         AsyncImage(
-            url: KugouAuthStore.avatarURLString.flatMap { URL(string: $0) }
+            url: KugouAuthStore.avatarURLString.isEmpty
+                ? nil
+                : URL(string: KugouAuthStore.avatarURLString)
         ) { phase in
             switch phase {
             case .success(let image):
