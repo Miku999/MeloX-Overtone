@@ -11,6 +11,7 @@ extension NeteaseAPI {
         cursor: String? = nil
     ) async throws -> HomePagePayload {
         if QQMusicBackend.enabled { return try await qq.homePage(refresh: refresh, cursor: cursor) }
+        if KugouBackend.enabled { return try await kugou.homePage(refresh: refresh, cursor: cursor)  }
         // The original module permits eapi through RequestBaseConfig.crypto.
         var data: [String: Any] = ["refresh": refresh]
         if let cursor {
@@ -37,6 +38,7 @@ extension NeteaseAPI {
         limit: Int = 12
     ) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.topSongs(region: region, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.topSongs(region: region, limit: limit)  }
         // Mirrors @neteaseapireborn/api/module/top_song.js.
         let response: HomeTopSongsResponse =
             try await homeCompatibleWeapi(
@@ -62,6 +64,7 @@ extension NeteaseAPI {
         limit: Int = 12
     ) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.personalizedNewSongs(region: region, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.personalizedNewSongs(region: region, limit: limit)  }
         // Mirrors @neteaseapireborn/api/module/personalized_newsong.js.
         let response: HomePersonalizedNewSongsResponse =
             try await homeCompatibleWeapi(
@@ -105,6 +108,7 @@ extension NeteaseAPI {
         limit: Int = 30
     ) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.personalFM(mode: mode, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.personalFM(mode: mode, limit: limit)  }
         // Mirrors @neteaseapireborn/api/module/personal_fm_mode.js.
         let response: PersonalFMResponse = try await client.eapi(
             "/api/v1/radio/get",
