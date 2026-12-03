@@ -2,6 +2,7 @@ import SwiftUI
 
 private enum SettingsAccountSheet: String, Identifiable {
     case neteaseLogin
+    case kugouLogin
 
     var id: String { rawValue }
 }
@@ -12,6 +13,9 @@ struct SettingsAccountSection: View {
 
     @State private var presentedSheet: SettingsAccountSheet?
     @State private var showsLogoutConfirmation = false
+    /// `KugouAuthStore` 是静态枚举，SwiftUI 观察不到它的变化，
+    /// 用一个本地状态在登录页关闭 / 退出登录时手动同步。
+    @State private var kugouLoggedIn = false
 
     var body: some View {
         VStack(spacing: 32) {
@@ -28,18 +32,25 @@ struct SettingsAccountSection: View {
 
             accountActions
 
+            kugouCard
+
             if library.isLoggedIn {
                 logoutCard
             }
         }
+        .onAppear { syncKugouState() }
         .task(id: settings.cookie) {
             await library.refresh()
         }
-        .sheet(item: $presentedSheet) { destination in
+        .sheet(item: $presentedSheet, onDismiss: syncKugouState) { destination in
             switch destination {
             case .neteaseLogin:
                 NavigationStack {
                     NeteaseLoginView()
+                }
+            case .kugouLogin:
+                NavigationStack {
+                    KugouLoginView()
                 }
             }
         }
@@ -228,6 +239,109 @@ struct SettingsAccountSection: View {
                 )
             )
         }
+    }
+
+    /// 酷狗音乐账号卡。
+    ///
+    /// 与网易云 / QQ 各自独立：这里只负责酷狗自己的登录态，
+    /// 切不切音源都不影响，退出酷狗也不会动另外两边。
+    private var kugouCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                presentedSheet = .kugouLogin
+            } label: {
+                HStack(spacing: 16) {
+                    kugouAvatar
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("ui.kugou.title")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+
+                        Text(kugouSubtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                    .layoutPriority(1)
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: 92,
+                    alignment: .leading
+                )
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            if kugouLoggedIn {
+                Button(role: .destructive) {
+                    logoutKugou()
+                } label: {
+                    Text("ui.kugou.logout")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(
+                    Color(
+                        uiColor: .secondarySystemGroupedBackground
+                    )
+                )
+        }
+    }
+
+    private var kugouAvatar: some View {
+        AsyncImage(
+            url: KugouAuthStore.avatarURLString.flatMap { URL(string: $0) }
+        ) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFill()
+            default:
+                Image(systemName: "music.note.list")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 60, height: 60)
+        .background(.quaternary, in: .circle)
+        .clipShape(.circle)
+        .accessibilityHidden(true)
+    }
+
+    private var kugouSubtitle: String {
+        guard kugouLoggedIn else {
+            return L10n.string("ui.kugou.login.subtitle")
+        }
+        let name = KugouAuthStore.nickname
+        return name.isEmpty ? L10n.string("ui.kugou.title") : name
+    }
+
+    private func syncKugouState() {
+        kugouLoggedIn = KugouAuthStore.isLoggedIn
+    }
+
+    private func logoutKugou() {
+        KugouAuthStore.clear()
+        syncKugouState()
+        Task { await KugouWebCookieStore.clear() }
     }
 
     private func accountAvatar(_ profile: AccountProfile) -> some View {
