@@ -68,6 +68,12 @@ final class NeteaseAPI {
     @ObservationIgnored
     let qq = QQMusicAPI()
 
+    /// 酷狗侧门面。方法签名与 `QQMusicAPI` 逐字对齐，
+    /// 所以每个分流点只是照 QQ 那一行原样复制一份。
+    @ObservationIgnored
+    let kugou = KugouAPI()
+
+
     private var playbackQuality: MusicQuality {
         isCellularData ? settings.cellularQuality : settings.quality
     }
@@ -91,6 +97,7 @@ final class NeteaseAPI {
 
     func recommendedPlaylists(limit: Int = 10) async throws -> [Playlist] {
         if QQMusicBackend.enabled { return try await qq.recommendedPlaylists(limit: limit) }
+        if KugouBackend.enabled { return try await kugou.recommendedPlaylists(limit: limit)  }
         let response: PersonalizedResponse = try await client.eapi(
             "/api/personalized/playlist",
             data: ["limit": limit, "total": true, "n": 1_000]
@@ -100,6 +107,7 @@ final class NeteaseAPI {
 
     func newAlbums(limit: Int = 10, area: String? = nil) async throws -> [Album] {
         if QQMusicBackend.enabled { return try await qq.newAlbums(limit: limit, area: area) }
+        if KugouBackend.enabled { return try await kugou.newAlbums(limit: limit, area: area)  }
         let response: NewAlbumsResponse = try await client.eapi(
             "/api/album/new",
             data: ["limit": limit, "offset": 0, "total": true, "area": area ?? settings.musicArea]
@@ -109,18 +117,21 @@ final class NeteaseAPI {
 
     func toplists() async throws -> [Playlist] {
         if QQMusicBackend.enabled { return try await qq.toplists() }
+        if KugouBackend.enabled { return try await kugou.toplists()  }
         let response: ToplistsResponse = try await client.eapi("/api/toplist")
         return response.list
     }
 
     func topArtists() async throws -> [Artist] {
         if QQMusicBackend.enabled { return try await qq.topArtists() }
+        if KugouBackend.enabled { return try await kugou.topArtists()  }
         let response: ArtistToplistResponse = try await client.eapi("/api/toplist/artist")
         return response.list.artists
     }
 
     func playlists(category: String, offset: Int = 0, limit: Int = 50) async throws -> [Playlist] {
         if QQMusicBackend.enabled { return try await qq.playlists(category: category, offset: offset, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.playlists(category: category, offset: offset, limit: limit)  }
         switch category {
         case "推荐歌单":
             return try await recommendedPlaylists(limit: limit)
@@ -146,6 +157,7 @@ final class NeteaseAPI {
         trackLimit: Int? = 100
     ) async throws -> Playlist {
         if QQMusicBackend.enabled { return try await qq.playlist(id: id, trackLimit: trackLimit) }
+        if KugouBackend.enabled { return try await kugou.playlist(id: id, trackLimit: trackLimit)  }
         let embeddedTrackCount = min(max(trackLimit ?? 100, 0), 100)
         let response: PlaylistDetailResponse = try await client.eapi(
             "/api/v6/playlist/detail",
@@ -176,12 +188,14 @@ final class NeteaseAPI {
 
     func album(id: Int) async throws -> (Album, [Song]) {
         if QQMusicBackend.enabled { return try await qq.album(id: id) }
+        if KugouBackend.enabled { return try await kugou.album(id: id)  }
         let response: AlbumDetailResponse = try await client.eapi("/api/v1/album/\(id)")
         return (response.album, response.songs)
     }
 
     func albumSubscriptionStatus(id: Int) async throws -> Bool {
         if QQMusicBackend.enabled { return try await qq.albumSubscriptionStatus(id: id) }
+        if KugouBackend.enabled { return try await kugou.albumSubscriptionStatus(id: id)  }
         let response: AlbumDynamicResponse = try await client.weapi(
             "/api/album/detail/dynamic",
             data: ["id": id]
@@ -192,6 +206,7 @@ final class NeteaseAPI {
 
     func setAlbumSubscribed(id: Int, isSubscribed: Bool) async throws {
         if QQMusicBackend.enabled { return try await qq.setAlbumSubscribed(id: id, isSubscribed: isSubscribed) }
+        if KugouBackend.enabled { return try await kugou.setAlbumSubscribed(id: id, isSubscribed: isSubscribed)  }
         let path = isSubscribed ? "/api/album/sub" : "/api/album/unsub"
         let response: APIStatusResponse = try await client.weapi(
             path,
@@ -202,6 +217,7 @@ final class NeteaseAPI {
 
     func artist(id: Int) async throws -> (Artist, [Song], [Album]) {
         if QQMusicBackend.enabled { return try await qq.artist(id: id) }
+        if KugouBackend.enabled { return try await kugou.artist(id: id)  }
         let detail: ArtistDetailResponse = try await client.eapi("/api/v1/artist/\(id)")
         let albums: ArtistAlbumsResponse = try await client.eapi(
             "/api/artist/albums/\(id)",
@@ -212,6 +228,7 @@ final class NeteaseAPI {
 
     func songDetails(ids: [Int]) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.songDetails(ids: ids) }
+        if KugouBackend.enabled { return try await kugou.songDetails(ids: ids)  }
         guard !ids.isEmpty else { return [] }
         let songs = ids.map { ["id": $0] }
         let songsData = try JSONSerialization.data(withJSONObject: songs)
@@ -380,6 +397,7 @@ final class NeteaseAPI {
 
     func playbackSource(id: Int) async throws -> PlaybackSource {
         if QQMusicBackend.enabled { return try await qq.playbackSource(id: id) }
+        if KugouBackend.enabled { return try await kugou.playbackSource(id: id)  }
         return try await playbackSource(
             id: id,
             quality: playbackQuality,
@@ -389,6 +407,7 @@ final class NeteaseAPI {
 
     func playbackSource(for song: Song) async throws -> PlaybackSource {
         if QQMusicBackend.enabled { return try await qq.playbackSource(for: song) }
+        if KugouBackend.enabled { return try await kugou.playbackSource(for: song)  }
         return try await playbackSource(
             id: song.id,
             quality: playbackQuality,
@@ -470,6 +489,7 @@ final class NeteaseAPI {
         quality: MusicQuality
     ) async throws -> PlaybackSource {
         if QQMusicBackend.enabled { return try await qq.downloadSource(for: song, quality: quality) }
+        if KugouBackend.enabled { return try await kugou.downloadSource(for: song, quality: quality)  }
         do {
             for candidate in quality.playbackCandidates(
                 for: song.audioAvailability
@@ -533,11 +553,13 @@ final class NeteaseAPI {
 
     func songURL(id: Int) async throws -> URL {
         if QQMusicBackend.enabled { return try await qq.songURL(id: id) }
+        if KugouBackend.enabled { return try await kugou.songURL(id: id)  }
         return try await playbackSource(id: id).url
     }
 
     func search(_ keywords: String, kind: SearchKind, limit: Int = 30) async throws -> SearchPayload {
         if QQMusicBackend.enabled { return try await qq.search(keywords, kind: kind, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.search(keywords, kind: kind, limit: limit)  }
         let response: SearchResponse = try await client.eapi(
             "/api/search/get",
             data: ["s": keywords, "type": kind.rawValue, "limit": limit, "offset": 0]
@@ -553,6 +575,7 @@ final class NeteaseAPI {
 
     func dailySongs(afresh: Bool = false) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.dailySongs(afresh: afresh) }
+        if KugouBackend.enabled { return try await kugou.dailySongs(afresh: afresh)  }
         let path = "/api/v3/discovery/recommend/songs"
         let data: [String: Any] = afresh ? ["afresh": true] : [:]
         let response: DailySongsResponse
@@ -573,6 +596,7 @@ final class NeteaseAPI {
 
     func similarSongs(id: Int, limit: Int = 50) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.similarSongs(id: id, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.similarSongs(id: id, limit: limit)  }
         let response: SimilarSongsResponse = try await client.weapi(
             "/api/v1/discovery/simiSong",
             data: [
@@ -586,6 +610,7 @@ final class NeteaseAPI {
 
     func lyrics(id: Int) async throws -> [LyricLine] {
         if QQMusicBackend.enabled { return try await qq.lyrics(id: id) }
+        if KugouBackend.enabled { return try await kugou.lyrics(id: id)  }
         let payload = try await neteaseLyrics(id: id)
         return LyricParser.parse(
             yrc: payload.yrc ?? "",
@@ -599,6 +624,7 @@ final class NeteaseAPI {
 
     func neteaseLyrics(id: Int) async throws -> NeteaseLyricPayload {
         if QQMusicBackend.enabled { return try await qq.neteaseLyrics(id: id) }
+        if KugouBackend.enabled { return try await kugou.neteaseLyrics(id: id)  }
         do {
             let response: LyricResponse = try await client.eapi(
                 "/api/song/lyric/v1",
@@ -646,6 +672,7 @@ final class NeteaseAPI {
 
     func accountProfile() async throws -> AccountProfile {
         if QQMusicBackend.enabled { return try await qq.accountProfile() }
+        if KugouBackend.enabled { return try await kugou.accountProfile()  }
         do {
             let response: AccountResponse = try await client.eapi(
                 "/api/w/nuser/account/get",
@@ -673,6 +700,7 @@ final class NeteaseAPI {
 
     func userDetail(userID: Int) async throws -> AccountDetail {
         if QQMusicBackend.enabled { return try await qq.userDetail(userID: userID) }
+        if KugouBackend.enabled { return try await kugou.userDetail(userID: userID)  }
         let response: AccountDetailResponse
         do {
             // Mirrors @neteaseapireborn/api/module/user_detail.js.
@@ -707,6 +735,7 @@ final class NeteaseAPI {
         likedPlaylistID: Int? = nil
     ) async throws -> (references: [TrackReference], cover: String?) {
         if QQMusicBackend.enabled { return try await qq.likedSongReferences(userID: userID, likedPlaylistID: likedPlaylistID) }
+        if KugouBackend.enabled { return try await kugou.likedSongReferences(userID: userID, likedPlaylistID: likedPlaylistID)  }
         if let likedPlaylistID {
             do {
                 // Only request playlist metadata and ordered track IDs here.
@@ -739,6 +768,7 @@ final class NeteaseAPI {
 
     func userPlaylists(userID: Int, limit: Int = 2_000) async throws -> [Playlist] {
         if QQMusicBackend.enabled { return try await qq.userPlaylists(userID: userID, limit: limit) }
+        if KugouBackend.enabled { return try await kugou.userPlaylists(userID: userID, limit: limit)  }
         // YesPlayMusic intentionally asks for at most 2,000 playlists in one
         // request. Paging this route caused later empty responses to discard an
         // otherwise valid first page.
@@ -799,6 +829,7 @@ final class NeteaseAPI {
 
     func recentSongs(limit: Int = 100) async throws -> [Song] {
         if QQMusicBackend.enabled { return try await qq.recentSongs(limit: limit) }
+        if KugouBackend.enabled { return try await kugou.recentSongs(limit: limit)  }
         let path = "/api/play-record/song/list"
         let data: [String: Any] = ["limit": limit]
         let response: RecentSongsResponse
