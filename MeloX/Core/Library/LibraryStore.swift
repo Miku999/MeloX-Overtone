@@ -81,14 +81,20 @@ final class LibraryStore {
 
     var isLoggedIn: Bool {
         if QQMusicBackend.enabled { return QQAuthStore.isLoggedIn }
+        if KugouBackend.enabled { return KugouAuthStore.isLoggedIn }
         return !settings.cookie.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// 账号凭证标识。QQ 模式下用 `qq:<uin>` 代替网易云 Cookie，
+    /// 账号凭证标识。QQ / 酷狗模式下用各自的登录态代替网易云 Cookie，
     /// 让缓存比对、刷新节流、内容持久化的判据继续成立。
     private var accountToken: String {
         if QQMusicBackend.enabled {
             return QQAuthStore.isLoggedIn ? "qq:\(QQAuthStore.uin)" : ""
+        }
+        if KugouBackend.enabled {
+            return KugouAuthStore.isLoggedIn
+                ? "kugou:\(KugouAuthStore.uid)"
+                : ""
         }
         return settings.cookie.trimmingCharacters(in: .whitespacesAndNewlines)
     }
