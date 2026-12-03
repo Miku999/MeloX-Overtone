@@ -5,7 +5,7 @@ import Foundation
 /// 用宽松的 `[String: Any]` 解析而不是严格 Codable：
 /// 酷狗不同版本客户端返回的字段名有出入（如 `list_name` / `listname`、
 /// `songcount` / `total`），宽松解析能兼容，且解析不出就跳过，不造假数据。
-nonisolated enum KugouPersonalAPI {
+enum KugouPersonalAPI {
     // MARK: - 用户歌单
 
     /// `gateway.kugou.com/v7/get_all_list`
