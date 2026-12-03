@@ -57,12 +57,14 @@ struct ContentView: View {
 
     /// 账号刷新触发标识。QQ 模式下网易云 Cookie 恒为空，改用 QQ 登录态，
     /// 否则登录成功后 LibraryStore 不会重新拉账号数据。
+    /// 前缀带上音源：在设置里切换音源时这个 id 会变，资料库随之重拉。
     private var accountTaskID: String {
+        let source = settings.musicSource.rawValue
         if QQMusicBackend.enabled {
-            guard QQAuthStore.isLoggedIn else { return "" }
-            return "qq:" + String(QQAuthStore.uin)
+            guard QQAuthStore.isLoggedIn else { return source }
+            return source + ":qq:" + String(QQAuthStore.uin)
         }
-        return settings.cookie
+        return source + ":" + settings.cookie
     }
 
     var body: some View {
