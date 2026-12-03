@@ -40,6 +40,21 @@ nonisolated enum KugouAuthStore {
         return kuGooFields["t"] ?? ""
     }
 
+    /// 手机号登录换来的 app token，与网页 `t` cookie 分开存。
+    /// 签名接口只认这个；没有时用网页 token 兜底。
+    static var appToken: String {
+        UserDefaults.standard.string(forKey: appTokenKey) ?? ""
+    }
+
+    /// 保存手机号登录结果。设备指纹无关，只写账号凭证。
+    static func saveAppToken(_ token: String, userid: Int, nickname: String?, avatar: String?) {
+        let defaults = UserDefaults.standard
+        defaults.set(token, forKey: appTokenKey)
+        if userid > 0 { defaults.set(userid, forKey: uidKey) }
+        if let nickname, !nickname.isEmpty { defaults.set(nickname, forKey: nicknameKey) }
+        if let avatar, !avatar.isEmpty { defaults.set(avatar, forKey: avatarKey) }
+    }
+
     /// 登录判据：有 id 且有 token。
     ///
     /// 只拿到 `KuGoo` 但没有 `t` 说明 cookie 被截断或已过期，
