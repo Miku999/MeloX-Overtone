@@ -247,6 +247,10 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
     let podcastMetadata: PodcastPlaybackMetadata?
     let audioAvailability: SongAudioAvailability
 
+    /// 非空表示这首是酷狗音乐的曲目：播放时用这个 hash 直接换酷狗直链。
+    /// id 落在 -1_000_000_000 以下命名空间，与网易云正整数、QQ 负数 id 都不撞。
+    let kugouHash: String?
+
     var artistText: String {
         L10n.joined(
             artists.map(\.name),
@@ -270,6 +274,7 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
         case publishTime, copyright
         case musicVideoID = "mv"
         case podcastMetadata = "_meloxPodcastMetadata"
+        case kugouHash = "_meloxKugouHash"
     }
 
     init(
@@ -287,7 +292,8 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
         copyright: Int? = nil,
         musicVideoID: Int? = nil,
         podcastMetadata: PodcastPlaybackMetadata? = nil,
-        audioAvailability: SongAudioAvailability = .unknown
+        audioAvailability: SongAudioAvailability = .unknown,
+        kugouHash: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -304,6 +310,7 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
         self.musicVideoID = musicVideoID
         self.podcastMetadata = podcastMetadata
         self.audioAvailability = audioAvailability
+        self.kugouHash = kugouHash
     }
 
     init(from decoder: Decoder) throws {
@@ -332,6 +339,10 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
             forKey: .podcastMetadata
         )
         audioAvailability = try SongAudioAvailability(from: decoder)
+        kugouHash = try container.decodeIfPresent(
+            String.self,
+            forKey: .kugouHash
+        )
     }
 
     func encode(to encoder: Encoder) throws {
@@ -354,6 +365,7 @@ nonisolated struct Song: Codable, Hashable, Identifiable {
             forKey: .podcastMetadata
         )
         try audioAvailability.encode(to: encoder)
+        try container.encodeIfPresent(kugouHash, forKey: .kugouHash)
     }
 }
 
