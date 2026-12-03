@@ -14,6 +14,12 @@ extension NeteaseAPI {
                 playlistID: playlistID
             )
         }
+        if KugouBackend.enabled {
+            return try await kugou.heartModeSongs(
+                seedSongID: seedSongID,
+                playlistID: playlistID
+            )
+        }
         // Mirrors @neteaseapireborn/api/module/playmode_intelligence_list.js.
         let response: IntelligenceModeResponse = try await client.eapi(
             "/api/playmode/intelligence/list",
