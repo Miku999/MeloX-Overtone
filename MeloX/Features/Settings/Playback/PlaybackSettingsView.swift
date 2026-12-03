@@ -9,6 +9,25 @@ struct PlaybackSettingsView: View {
 
         Form {
             Section {
+                Picker(
+                    "ui.settings.playback.source",
+                    selection: $settings.musicSource
+                ) {
+                    ForEach(MusicSourceKind.available) { kind in
+                        Text(kind.title).tag(kind)
+                    }
+                }
+            } header: {
+                Text("ui.settings.playback.section.source")
+            } footer: {
+                if settings.musicSource == .kugou {
+                    Text("ui.kugou.source.footer")
+                } else {
+                    Text("ui.settings.playback.source.footer")
+                }
+            }
+
+            Section {
                 Picker("ui.settings.playback.wifi_quality", selection: qualityBinding(forCellularData: false)) {
                     ForEach(MusicQuality.allCases) { quality in
                         Text(quality.title).tag(quality)
