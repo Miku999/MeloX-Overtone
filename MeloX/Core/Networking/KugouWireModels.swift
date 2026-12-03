@@ -422,7 +422,7 @@ nonisolated struct KugouSingerAlbum: Decodable, Sendable {
 }
 
 /// id 字段在不同接口里可能是数字也可能是字符串，统一在这里兼容。
-private func kugouFlexibleInt<K: CodingKey>(
+private nonisolated func kugouFlexibleInt<K: CodingKey>(
     _ container: KeyedDecodingContainer<K>,
     _ key: K
 ) -> Int? {
