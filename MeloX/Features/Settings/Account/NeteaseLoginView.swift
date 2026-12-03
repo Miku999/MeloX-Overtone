@@ -13,7 +13,9 @@ struct NeteaseLoginView: View {
     }
 
     var body: some View {
-        if QQMusicBackend.enabled {
+        if settings.musicSource == .kugou {
+            KugouLoginView()
+        } else if QQMusicBackend.enabled {
             QQLoginView()
         } else {
             neteaseBody
