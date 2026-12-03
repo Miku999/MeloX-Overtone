@@ -117,27 +117,5 @@ nonisolated final class KugouSignedClient: @unchecked Sendable {
     }
 }
 
-// MARK: - App token
-
-extension KugouAuthStore {
-    /// 手机号登录换来的 app token，与网页 `t` cookie 分开存。
-    /// 签名接口只认这个；没有时用网页 token 兜底（多数会返回鉴权错误）。
-    static var appToken: String {
-        UserDefaults.standard.string(forKey: appTokenKey) ?? ""
-    }
-
-    static func saveAppToken(_ token: String, userid: Int, nickname: String?, avatar: String?) {
-        let defaults = UserDefaults.standard
-        defaults.set(token, forKey: appTokenKey)
-        if userid > 0 {
-            defaults.set(userid, forKey: uidKey)
-        }
-        if let nickname, !nickname.isEmpty {
-            defaults.set(nickname, forKey: nicknameKey)
-        }
-        if let avatar, !avatar.isEmpty {
-            defaults.set(avatar, forKey: avatarKey)
-        }
-    }
-
-}
+// App token 的存储与读取在 KugouAuthStore.swift 主体（nonisolated），
+// 避免 extension 继承 MainActor 隔离导致签名请求无法访问。
