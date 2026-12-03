@@ -83,11 +83,11 @@ nonisolated enum KugouPhoneLogin {
             baseURL: "https://loginserviceretry.kugou.com",
             path: "/v7/login_by_verifycode",
             body: body,
+            useAppToken: false,
             extraHeaders: [
                 "support-calm": "1",
                 "User-Agent": "Android16-1070-11440-130-0-LOGIN-wifi",
-            ],
-            useAppToken: false
+            ]
         )
 
         guard let data = object["data"] as? [String: Any] else {
