@@ -14,8 +14,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .home: L10n.string("ui.navigation.home")
         case .explore: L10n.string("ui.navigation.explore")
         case .podcasts:
-            // QQ 音乐没有播客品类，这一格换成「收藏歌曲」，直连「我喜欢」。
-            QQMusicBackend.enabled
+            // QQ 与酷狗都没有播客品类，这一格换成「收藏歌曲」，直连「我喜欢」。
+            MusicSourcePreference.current != .netease
                 ? L10n.string("ui.navigation.library.liked_songs")
                 : L10n.string("ui.navigation.podcasts")
         case .library: L10n.string("ui.navigation.library")
@@ -28,7 +28,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .home: "house"
         case .explore: "square.grid.2x2.fill"
         case .podcasts:
-            QQMusicBackend.enabled
+            MusicSourcePreference.current != .netease
                 ? "heart.fill"
                 : "dot.radiowaves.left.and.right"
         case .library: "music.note.list"
