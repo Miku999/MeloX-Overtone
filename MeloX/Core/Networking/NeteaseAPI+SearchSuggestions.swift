@@ -3,6 +3,7 @@ import Foundation
 extension NeteaseAPI {
     func searchSuggestions(_ keywords: String) async throws -> [String] {
         if QQMusicBackend.enabled { return try await qq.searchSuggestions(keywords) }
+        if KugouBackend.enabled { return try await kugou.searchSuggestions(keywords)  }
         // Mirrors search_suggest.js with type=mobile.
         let response: SearchSuggestionsResponse = try await client.weapi(
             "/api/search/suggest/keyword",
