@@ -150,6 +150,7 @@ final class AppSettings {
         static let accent = "appAccent"
         static let appearance = "appAppearance"
         static let area = "musicArea"
+        static let musicSource = MusicSourcePreference.key
         static let showPlayCount = "showPlayCount"
         static let playerBackgroundStyle = "playerBackgroundStyle"
         static let playerBackgroundMotionIntensity =
@@ -453,6 +454,14 @@ final class AppSettings {
 
     var musicArea: String {
         didSet { defaults.set(musicArea, forKey: Key.area) }
+    }
+
+    /// 当前音源。写回 `MusicSourcePreference`，`QQMusicBackend.enabled`
+    /// 与各数据链路都从这里派生，避免两套开关打架。
+    var musicSource: MusicSourceKind {
+        didSet {
+            defaults.set(musicSource.rawValue, forKey: Key.musicSource)
+        }
     }
 
     var showPlayCount: Bool {
@@ -1147,6 +1156,15 @@ final class AppSettings {
             rawValue: defaults.string(forKey: Key.appearance) ?? ""
         ) ?? .system
         musicArea = defaults.string(forKey: Key.area) ?? "ALL"
+        // 先读本实例的 defaults；没有记录时交给 `MusicSourcePreference`，
+        // 它会顺带把 v10 的布尔开关迁移过来（缺省仍是 QQ）。
+        if let rawSource = defaults.string(forKey: Key.musicSource),
+           let storedSource = MusicSourceKind(rawValue: rawSource),
+           storedSource.isAvailable {
+            musicSource = storedSource
+        } else {
+            musicSource = MusicSourcePreference.current
+        }
         showPlayCount = defaults.object(forKey: Key.showPlayCount) as? Bool ?? true
         playerBackgroundStyle = PlayerBackgroundStyle(
             rawValue: defaults.string(
